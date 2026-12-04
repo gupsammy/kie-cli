@@ -2,7 +2,8 @@
 
 SPEC §11 / §13.
 
-Per-second models: seedance-2, seedance-2-fast, seedance-2-mini, seedance-2-5, kling-3.0, grok video.
+Per-second models: seedance-2, seedance-2-fast, seedance-2-mini, seedance-2-5, seedance-2-5-flash,
+                   kling-3.0, grok video.
 Fixed-SKU models:  kling-2.6, wan-2.6, hailuo-2.3, seedance-1.5-pro, v1-*.
 Per-image models:  all image models.
 Catalog models:    generic lookup (_est_catalog) — hint table narrows the live pricing
@@ -103,10 +104,10 @@ def _credits(rec: dict | None) -> float | None:
 
 def _est_seedance2(model_id: str, inp: dict, records: list[dict],
                    extra_input_seconds: float = 0.0) -> dict:
-    """seedance-2, -fast, -mini and -2-5 per-second billing."""
-    is_fast = "fast" in model_id
-    is_mini = "mini" in model_id
-    is_25 = "seedance-2-5" in model_id
+    """seedance-2, -fast, -mini, -2-5 and -2-5-flash per-second billing."""
+    is_fast = model_id == "bytedance/seedance-2-fast"
+    is_mini = model_id == "bytedance/seedance-2-mini"
+    is_25 = model_id.startswith("bytedance/seedance-2-5")  # -2-5 and -2-5-flash
     res = inp.get("resolution", "720p").lower()
     has_video_input = bool(inp.get("reference_video_urls"))
     try:
@@ -120,10 +121,12 @@ def _est_seedance2(model_id: str, inp: dict, records: list[dict],
     # "input" that base/fast carry. That missing suffix also keeps the base lookup
     # below from accidentally matching a mini record.
     if is_25 or is_mini:
-        # short-tag rows: "bytedance/seedance-2-5, 720p with video" / "...-2-mini, 720P no video"
-        prefix = "bytedance/seedance-2-5" if is_25 else "bytedance/seedance-2-mini"
+        # short-tag rows: "<model id>, 720p with video", e.g. "bytedance/seedance-2-5-flash,
+        # 480p no video". Match the exact model id WITH its trailing comma: a bare prefix
+        # also matches siblings ("…seedance-2-5" is a prefix of "…seedance-2-5-flash").
+        prefix = model_id
         video_tag = "with video" if has_video_input else "no video"
-        rec = _find(records, prefix, res, video_tag)
+        rec = _find(records, prefix + ",", res, video_tag)
     elif is_fast:
         video_tag = "with video input" if has_video_input else "no video input"
         rec = _find(records, "bytedance/seedance-2 fast", res, video_tag)
@@ -876,7 +879,8 @@ def _estimate_inner(model: "Model", inp: dict, extra_input_seconds: float = 0.0)
 
     # ── Video: per-second ────────────────────────────────────────────────────
     if mid in ("bytedance/seedance-2", "bytedance/seedance-2-fast",
-               "bytedance/seedance-2-mini", "bytedance/seedance-2-5"):
+               "bytedance/seedance-2-mini", "bytedance/seedance-2-5",
+               "bytedance/seedance-2-5-flash"):
         return _est_seedance2(mid, inp, records, extra_input_seconds)
 
     if mid == "kling-3.0/video":

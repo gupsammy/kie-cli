@@ -245,6 +245,15 @@ def test_resolve_seedance25_aliases():
         assert resolve(alias).id == "bytedance/seedance-2-5"
 
 
+def test_resolve_seedance25_flash_aliases_and_resolutions():
+    for alias in ("seedance-2.5-flash", "seedance-2-5-flash", "bytedance/seedance-2-5-flash"):
+        assert resolve(alias).id == "bytedance/seedance-2-5-flash"
+    res = {p.name: p for p in resolve("seedance-2.5-flash").params}["resolution"]
+    assert res.enum == ["480p", "720p"]
+    res25 = {p.name: p for p in resolve("seedance-2.5").params}["resolution"]
+    assert "4k" in res25.enum
+
+
 def test_seedance25_defaults_and_mutex():
     model = resolve("seedance-2.5")
     inp = model.build_input({"prompt": "x", "duration": 6, "resolution": "720p"}, {})

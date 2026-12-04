@@ -338,7 +338,7 @@ _sd25 = Model(
         _p("reference_audio_urls", "array", desc="Max 10, 2-30s each"),
         _p("return_last_frame", "boolean", default=False),
         _p("generate_audio", "boolean", default=True),
-        _p("resolution", "string", default="720p", enum=["480p", "720p", "1080p"]),
+        _p("resolution", "string", default="720p", enum=["480p", "720p", "1080p", "4k"]),
         _p("aspect_ratio", "string", default="adaptive",
            enum=["1:1", "4:3", "3:4", "16:9", "9:16", "21:9", "adaptive"]),
         _p("duration", "integer", default=5, desc="4-30 seconds; -1 = model picks"),
@@ -358,6 +358,46 @@ _sd25 = Model(
     pricing_key="seedance-2-5",
 )
 MODELS[_sd25.id] = _sd25
+
+# ──────────────────────────────────────────────────────────────────────────────
+# bytedance/seedance-2-5-flash
+# Same input schema as seedance-2-5 but 480p/720p only, and its own (cheaper)
+# price rows. Docs: /market/bytedance/seedance-2-5-flash.
+# ──────────────────────────────────────────────────────────────────────────────
+_sd25f = Model(
+    id="bytedance/seedance-2-5-flash",
+    aliases=["seedance-2.5-flash", "seedance-2-5-flash"],
+    kind="video",
+    modes=["t2v", "i2v", "r2v"],
+    params=[
+        _p("prompt", "string"),
+        _p("first_frame_url", "string", desc="URL; mutex with reference_*_urls"),
+        _p("last_frame_url", "string", desc="Use with first_frame_url"),
+        _p("reference_image_urls", "array", desc="Mutex with first/last frame"),
+        _p("reference_video_urls", "array", desc="Affects billing"),
+        _p("reference_audio_urls", "array"),
+        _p("return_last_frame", "boolean", default=False),
+        _p("generate_audio", "boolean", default=True),
+        _p("resolution", "string", default="720p", enum=["480p", "720p"]),
+        _p("aspect_ratio", "string", default="adaptive",
+           enum=["1:1", "4:3", "3:4", "16:9", "9:16", "21:9", "adaptive"]),
+        _p("duration", "integer", default=5, desc="4-30 seconds"),
+        _p("output_format", "string", default="mp4", enum=["mp4", "mov"]),
+        _p("web_search", "boolean"),
+        _p("nsfw_checker", "boolean", default=False),
+    ],
+    flag_map=FlagMap(
+        last_frame="last_frame_url",
+        audio="generate_audio",
+    ),
+    image_field_style="first_frame_url",
+    mutex_groups=[
+        frozenset({"first_frame_url", "reference_image_urls"}),
+        frozenset({"last_frame_url", "reference_image_urls"}),
+    ],
+    pricing_key="seedance-2-5-flash",
+)
+MODELS[_sd25f.id] = _sd25f
 
 # ──────────────────────────────────────────────────────────────────────────────
 # bytedance/seedance-1.5-pro

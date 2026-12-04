@@ -17,7 +17,7 @@ prompt with the same video ref rendered verbatim). Keep prompts ≤~3000 chars a
 dummy is free. --no-dummy-ref is a manual escape hatch: reach for it only if a
 dialogue regression reappears on an already-lean prompt.
 
-Cost rationale (when you do opt in): seedance-2 / -fast / -mini / -2-5
+Cost rationale (when you do opt in): seedance-2 / -fast / -mini / -2-5 / -2-5-flash
 bill per second on two SKUs — a pricier "no video input" rate and a cheaper "with video input" rate
 charged on (input_s + output_s). A throwaway 2s clip flips onto the cheaper SKU; the
 2 extra input-seconds cost less than the rate discount for output >= the 4s minimum.
@@ -36,6 +36,7 @@ _ELIGIBLE = {
     "bytedance/seedance-2-fast",
     "bytedance/seedance-2-mini",
     "bytedance/seedance-2-5",
+    "bytedance/seedance-2-5-flash",
 }
 
 # Duration of the blank clip, in seconds. Drives the cost estimate.

@@ -271,3 +271,42 @@ def test_catalog_audio_string_false_is_off():
 def test_catalog_grok_image_models_priced():
     est = _est("grok-imagine-i2i", {})
     assert est["credits"] == pytest.approx(4.0)
+
+
+def test_seedance25_lookup_skips_flash_rows():
+    """kie's live table lists 'bytedance/seedance-2-5-flash, …' rows before the
+    'bytedance/seedance-2-5, …' rows; a prefix match took the cheaper flash rate."""
+    records = [
+        {"modelDescription": "bytedance/seedance-2-5-flash, 480p with video", "creditPrice": "11.5"},
+        {"modelDescription": "bytedance/seedance-2-5-flash, 480p no video", "creditPrice": "18.5"},
+        {"modelDescription": "bytedance/seedance-2-5, 480p with video", "creditPrice": "17"},
+        {"modelDescription": "bytedance/seedance-2-5, 480p no video", "creditPrice": "28"},
+    ]
+    no_ref = pricing._est_seedance2("bytedance/seedance-2-5",
+                                    {"resolution": "480p", "duration": 24}, records)
+    assert no_ref["unit"] == pytest.approx(28.0)
+    dummy = pricing._est_seedance2(
+        "bytedance/seedance-2-5",
+        {"resolution": "480p", "duration": 24, "reference_video_urls": ["https://x/blank.mp4"]},
+        records, extra_input_seconds=2.0)
+    assert dummy["credits"] == pytest.approx(442.0)  # billed amount of a real 24 s run
+
+
+@pytest.mark.parametrize("alias,res,ref,unit", [
+    ("seedance-2.5", "480p", False, 28.0), ("seedance-2.5", "480p", True, 17.0),
+    ("seedance-2.5", "720p", False, 63.0), ("seedance-2.5", "720p", True, 38.0),
+    ("seedance-2.5", "1080p", False, 158.0), ("seedance-2.5", "1080p", True, 95.0),
+    ("seedance-2.5", "4k", False, 251.0), ("seedance-2.5", "4k", True, 155.0),
+    ("seedance-2.5-flash", "480p", False, 18.5), ("seedance-2.5-flash", "480p", True, 11.5),
+    ("seedance-2.5-flash", "720p", False, 41.0), ("seedance-2.5-flash", "720p", True, 25.5),
+])
+def test_seedance25_family_rates_from_snapshot(alias, res, ref, unit):
+    """Every 2.5 / 2.5-flash row resolves to its own model's rate. The shipped snapshot
+    lists the flash rows BEFORE the 2.5 rows, the order that once leaked flash prices
+    into seedance-2-5 estimates."""
+    inp = {"resolution": res, "duration": 10}
+    if ref:
+        inp["reference_video_urls"] = ["https://x/ref.mp4"]
+    est = pricing.estimate(resolve(alias), inp, extra_input_seconds=2.0 if ref else 0.0)
+    assert est["unit"] == pytest.approx(unit)
+    assert est["credits"] == pytest.approx(unit * (12 if ref else 10))

@@ -12,7 +12,7 @@ from kie_cli.registry import resolve
 
 @pytest.mark.parametrize("model_id", [
     "bytedance/seedance-2", "bytedance/seedance-2-fast", "bytedance/seedance-2-mini",
-    "bytedance/seedance-2-5",
+    "bytedance/seedance-2-5", "bytedance/seedance-2-5-flash",
 ])
 def test_wants_dummy_eligible_no_ref(model_id):
     assert dummy_ref.wants_dummy(model_id, {}, enabled=True) is True
